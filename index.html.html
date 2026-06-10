@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Hudson Manor Mystery</title>
+  <style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Georgia', serif;
+  background-color: #1a0f2e;
+  color: #e8d5b0;
+  min-height: 100vh;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ===== TITLE SCREEN ===== */
+#title-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 30px 20px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #2d1b4e 0%, #1a0f2e 60%, #0d0a1a 100%);
+  overflow-y: auto;
+}
+
+#title-screen h1 {
+  font-size: 2.4rem;
+  color: #c9a0ff;
+  text-shadow: 0 0 25px #9b59b688, 0 0 50px #6c3483aa;
+  margin-bottom: 15px;
+  letter-spacing: 2px;
+}
+
+#title-screen > p {
+  font-size: 1rem;
+  color: #b8a0d0;
+  margin-bottom: 25px;
+  line-height: 1.7;
+}
+
+#suspects-intro {
+  margin-bottom: 25px;
+  width: 100%;
+  max-width: 700px;
+}
+
+#suspects-intro h2 {
+  color: #c9a0ff;
+  margin-bottom: 15px;
+  font-size: 1.2rem;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.suspects-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.suspect-card {
+  background: #1e1133;
+  border: 1px solid #6c3483;
+  border-radius: 8px;
+  padding: 15px 18px;
+  width: 180px;
+  text-align: center;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.suspect-card:hover {
+  border-color: #c9a0ff;
+  box-shadow: 0 0 15px #9b59b644;
+}
+
+.suspect-card .suspect-icon {
+  font-size: 2rem;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.suspect-card strong {
+  color: #c9a0ff;
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.95rem;
+}
+
+.suspect-card p {
+  font-size: 0.78rem;
+  color: #9a8ab0;
+  margin: 0;
+  line-height: 1.4;
+}
+
+#start-btn {
+  background: linear-gradient(135deg, #6c3483, #9b59b6);
+  color: #fff;
+  border: none;
+  padding: 13px 40px;
+  font-size: 1.1rem;
+  font-family: 'Georgia', serif;
+  font-weight: bold;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 15px;
+  transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+  box-shadow: 0 0 20px #9b59b666;
+}
+
+#start-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px #c9a0ff88;
+}
+
+.controls-hint {
+  font-size: 0.85rem;
+  color: #6a5a80;
+  margin-top: 5px;
+}
+
+/* ===== GAME SCREEN ===== */
+#game-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #0d0a1a;
+  overflow: hidden;
+}
+
+#hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1e1133;
+  border-bottom: 2px solid #6c3483;
+  padding: 10px 20px;
+  font-size: 0.95rem;
+  color: #c9a0ff;
+  flex-shrink: 0;
+}
+
+#game-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+#scene-container {
+  position: relative;
+  flex: 1;
+  border: 2px solid #4a2a6a;
+  margin: 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  /* Fallback gradient when images are missing */
+  background-color: #12082a;
+}
+
+/* Dark overlay over background image */
+#scene-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 5, 25, 0.38);
+  z-index: 1;
+  pointer-events: none;
+}
+
+#scene-title {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #c9a0ffaa;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  pointer-events: none;
+  z-index: 3;
+}
+
+#detective {
+  position: absolute;
+  font-size: 2.2rem;
+  transition: left 0.08s, top 0.08s;
+  z-index: 10;
+  filter: drop-shadow(0 0 6px #c9a0ff66);
+}
+
+/* ===== CLUE OBJECTS ===== */
+.clue-object {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 80px;
+  cursor: default;
+  z-index: 5;
+  transition: transform 0.2s, opacity 0.3s;
+  opacity: 0.25;
+}
+
+.clue-object.nearby {
+  opacity: 0.85;
+}
+
+.clue-object.collected {
+  opacity: 0.08;
+}
+
+.clue-object.collected .clue-label {
+  display: none;
+}
+
+.clue-icon {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.clue-label {
+  margin-top: 3px;
+  background: rgba(20, 10, 40, 0.75);
+  color: #c9a0ff;
+  font-size: 0.55rem;
+  font-family: 'Georgia', serif;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid #6c348366;
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+}
+
+.clue-object.nearby .clue-icon {
+  animation: pulse 0.8s infinite alternate;
+}
+
+@keyframes pulse {
+  from { transform: scale(1);   filter: drop-shadow(0 0 6px #c9a0ff); }
+  to   { transform: scale(1.2); filter: drop-shadow(0 0 18px #ffffff); }
+}
+
+/* ===== NOTEBOOK ===== */
+#notebook {
+  width: 210px;
+  background: #1a1030;
+  border: 1px solid #4a2a6a;
+  border-radius: 8px;
+  margin: 10px 10px 10px 0;
+  padding: 15px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+#notebook h3 {
+  color: #c9a0ff;
+  font-size: 0.95rem;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #4a2a6a;
+  padding-bottom: 8px;
+}
+
+#clue-list {
+  list-style: none;
+  padding: 0;
+}
+
+#clue-list li {
+  font-size: 0.78rem;
+  color: #b8a0d0;
+  padding: 6px 0;
+  border-bottom: 1px solid #2a1a40;
+  line-height: 1.4;
+}
+
+.empty-note {
+  color: #3a2a50 !important;
+  font-style: italic;
+}
+
+@keyframes fadeInSlide {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.clue-entry-new {
+  animation: fadeInSlide 0.4s ease;
+}
+
+/* ===== CLUE POPUP ===== */
+#clue-popup {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+#clue-popup-inner {
+  background: #1e1133;
+  border: 2px solid #c9a0ff;
+  border-radius: 10px;
+  padding: 30px 40px;
+  max-width: 420px;
+  text-align: center;
+  box-shadow: 0 0 50px #9b59b644;
+  animation: popIn 0.25s ease;
+}
+
+@keyframes popIn {
+  from { transform: scale(0.85); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+#popup-title {
+  color: #c9a0ff;
+  font-size: 1.4rem;
+  margin-bottom: 12px;
+}
+
+#popup-text {
+  color: #e8d5b0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+
+.close-hint {
+  color: #6a5a80;
+  font-size: 0.8rem;
+}
+
+/* ===== ACCUSATION SCREEN ===== */
+#accusation-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at center, #2d1b4e 0%, #0d0a1a 100%);
+  text-align: center;
+  padding: 30px;
+}
+
+#accusation-screen h1 {
+  color: #c9a0ff;
+  font-size: 2rem;
+  margin-bottom: 10px;
+  text-shadow: 0 0 20px #9b59b688;
+}
+
+#accusation-screen p {
+  color: #b8a0d0;
+  margin-bottom: 30px;
+}
+
+#accusation-choices {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.accuse-card {
+  background: #1e1133;
+  border: 2px solid #4a2a6a;
+  border-radius: 10px;
+  padding: 25px 30px;
+  width: 160px;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+  text-align: center;
+}
+
+.accuse-card span {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.accuse-card strong {
+  display: block;
+  color: #c9a0ff;
+  font-size: 1rem;
+  margin-bottom: 5px;
+}
+
+.accuse-card p {
+  color: #b8a0d0;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.accuse-card:hover {
+  border-color: #c9a0ff;
+  transform: scale(1.05);
+  box-shadow: 0 0 20px #9b59b644;
+}
+
+.accuse-card.selected {
+  border-color: #ff4444;
+  box-shadow: 0 0 25px #ff444466;
+}
+
+/* ===== END SCREEN ===== */
+#end-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: #0d0a1a;
+}
+
+#end-box {
+  text-align: center;
+  padding: 50px;
+  background: #1e1133;
+  border: 2px solid #c9a0ff;
+  border-radius: 12px;
+  box-shadow: 0 0 50px #9b59b633;
+  max-width: 500px;
+}
+
+#end-title {
+  font-size: 2.2rem;
+  margin-bottom: 15px;
+}
+
+#end-message {
+  color: #b8a0d0;
+  font-size: 1rem;
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
+
+#end-score {
+  color: #c9a0ff;
+  font-size: 1.1rem;
+  margin-bottom: 25px;
+}
+
+#restart-btn {
+  background: linear-gradient(135deg, #6c3483, #9b59b6);
+  color: #fff;
+  border: none;
+  padding: 10px 30px;
+  font-size: 1rem;
+  font-family: 'Georgia', serif;
+  font-weight: bold;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.2s;
+  box-shadow: 0 0 15px #9b59b666;
+}
+
+#restart-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 25px #c9a0ff88;
+}
+
+#skip-btn {
+  background: #6c3483;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: Georgia, serif;
+}
+
+#skip-btn:hover {
+  background: #9b59b6;
+}
+  </style>
+</head>
+<body>
+
+  <!-- TITLE SCREEN -->
+  <div id="title-screen">
+    <h1>🕯️ The Hudson Manor Mystery</h1>
+    <p>A murder has been committed at Hudson Manor.<br />
+       You are Detective Holmes. Find the clues. Catch the killer.</p>
+    <div id="suspects-intro">
+      <h2>The Suspects</h2>
+      <div class="suspects-row">
+        <div class="suspect-card">
+          <span class="suspect-icon">🧑‍💼</span>
+          <strong>Victor Hudson</strong>
+          <p>The greedy nephew. Stood to inherit everything.</p>
+        </div>
+        <div class="suspect-card">
+          <span class="suspect-icon">👩‍🍳</span>
+          <strong>Mrs. Doyle</strong>
+          <p>The bitter housekeeper. Fired just last week.</p>
+        </div>
+        <div class="suspect-card">
+          <span class="suspect-icon">🧑‍⚕️</span>
+          <strong>Dr. Willy</strong>
+          <p>The family doctor. Hiding a dark secret.</p>
+        </div>
+      </div>
+    </div>
+    <button id="start-btn">Begin Investigation</button>
+    <p class="controls-hint">
+      🎮 Controls: <strong>Arrow Keys</strong> to move &nbsp;|&nbsp;
+      <strong>E</strong> to inspect &nbsp;|&nbsp;
+      <strong>ESC</strong> to close clue notes
+    </p>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="hidden">
+    <div id="hud">
+      <span id="level-label">📍 Scene 1: The Study</span>
+      <span id="score-label">🔍 Clues Found: 0 / 3</span>
+      <span id="points-label">⭐ Points: 0</span>
+      <button id="skip-btn">⏭ Skip Scene</button>
+    </div>
+    <div id="game-body">
+      <div id="scene-container">
+        <div id="scene-title"></div>
+        <div id="clue-objects"></div>
+        <div id="detective">🕵️</div>
+      </div>
+      <div id="notebook">
+        <h3>📒 Detective's Notebook</h3>
+        <ul id="clue-list">
+          <li class="empty-note">No clues yet...</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLUE POPUP -->
+  <div id="clue-popup" class="hidden">
+    <div id="clue-popup-inner">
+      <h2 id="popup-title">🔎 Clue Found!</h2>
+      <p id="popup-text"></p>
+      <p class="close-hint">Press <strong>ESC</strong> to close</p>
+    </div>
+  </div>
+
+  <!-- ACCUSATION SCREEN -->
+  <div id="accusation-screen" class="hidden">
+    <h1>⚖️ Make Your Accusation</h1>
+    <p>You've gathered all the evidence. Who is the killer?</p>
+    <div id="accusation-choices">
+      <div class="accuse-card" id="accuse-1" onclick="makeAccusation(0)">
+        <span>🧑‍💼</span>
+        <strong>Press 1</strong>
+        <p>Victor Hudson</p>
+      </div>
+      <div class="accuse-card" id="accuse-2" onclick="makeAccusation(1)">
+        <span>👩‍🍳</span>
+        <strong>Press 2</strong>
+        <p>Mrs. Doyle</p>
+      </div>
+      <div class="accuse-card" id="accuse-3" onclick="makeAccusation(2)">
+        <span>🧑‍⚕️</span>
+        <strong>Press 3</strong>
+        <p>Dr. Willy</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- END SCREEN -->
+  <div id="end-screen" class="hidden">
+    <div id="end-box">
+      <h1 id="end-title"></h1>
+      <p id="end-message"></p>
+      <p id="end-score"></p>
+      <button id="restart-btn">🔄 Play Again</button>
+    </div>
+  </div>
+
+  <!-- Audio (optional — game works fine without the file) -->
+  <audio id="bg-music" loop>
+    <source src="audio/spooky.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+// ===== GAME DATA =====
+const levels = [
+  {
+    name: "Scene 1: The Study",
+    bg: "url('images/study.png')",
+    clues: [
+      {
+        x: 60,  y: 350,
+        icon: "📜",
+        title: "A Torn Letter",
+        text: "A letter ripped in half. The remaining words read: '...meet me at midnight or I will expose everything...' Signed with the initials D.W."
+      },
+      {
+        x: 500, y: 60,
+        icon: "🕯️",
+        title: "Melted Candle",
+        text: "A candle burned down to nothing. The wax dripped onto a hidden compartment beneath the desk — someone was here for a long time."
+      },
+      {
+        x: 680, y: 320,
+        icon: "🔑",
+        title: "A Strange Key",
+        text: "A small brass key engraved with the letter B. It doesn't match any lock in the study. Where does it belong?"
+      }
+    ]
+  },
+  {
+    name: "Scene 2: The Kitchen",
+    bg: "url('images/kitchen.jpeg')",
+    clues: [
+      {
+        x: 90,  y: 200,
+        icon: "👟",
+        title: "Muddy Footprints",
+        text: "Large boot prints lead from the back door toward the basement stairs. The size matches a man's shoe — size 11."
+      },
+      {
+        x: 600, y: 380,
+        icon: "🧴",
+        title: "Empty Vial",
+        text: "A small glass vial, empty but smelling strongly of bitter almonds. A doctor would know exactly what this contained."
+      },
+      {
+        x: 340, y: 420,
+        icon: "🧤",
+        title: "Leather Glove",
+        text: "A single leather glove monogrammed with the letters V.H. — left behind in a hurry near the kitchen counter."
+      }
+    ]
+  },
+  {
+    name: "Scene 3: The Basement",
+    bg: "url('images/basement.jpeg')",
+    clues: [
+      {
+        x: 80,  y: 390,
+        icon: "💊",
+        title: "Pill Bottle",
+        text: "A prescription bottle. The label reads: prescribed by Dr. R. Willy. The pills inside are not what the label says."
+      },
+      {
+        x: 620, y: 100,
+        icon: "📋",
+        title: "Insurance Papers",
+        text: "Documents showing the victim had changed their will recently — cutting out Victor Hudson completely. Motive confirmed."
+      },
+      {
+        x: 360, y: 260,
+        icon: "🗝️",
+        title: "The Brass Lock",
+        text: "A locked box with a brass keyhole — the same key from the study fits perfectly. Inside: a photo of Dr. Willy and the victim arguing."
+      }
+    ]
+  }
+];
+
+const CORRECT_KILLER = 2; // Dr. Willy
+
+// ===== GAME STATE =====
+let currentLevel = 0;
+let cluesFound   = 0;
+let totalPoints  = 0;
+let popupOpen    = false;
+let gameOver     = false;
+
+let detX = 100;
+let detY = 200;
+
+const SPEED          = 20;
+const INTERACT_RANGE = 60;
+
+// ===== GET HTML ELEMENTS =====
+const titleScreen      = document.getElementById('title-screen');
+const gameScreen       = document.getElementById('game-screen');
+const accusationScreen = document.getElementById('accusation-screen');
+const endScreen        = document.getElementById('end-screen');
+
+const detective        = document.getElementById('detective');
+const sceneContainer   = document.getElementById('scene-container');
+const sceneTitle       = document.getElementById('scene-title');
+const clueObjects      = document.getElementById('clue-objects');
+
+const levelLabel       = document.getElementById('level-label');
+const scoreLabel       = document.getElementById('score-label');
+const pointsLabel      = document.getElementById('points-label');
+const clueList         = document.getElementById('clue-list');
+
+const cluePopup        = document.getElementById('clue-popup');
+const popupTitle       = document.getElementById('popup-title');
+const popupText        = document.getElementById('popup-text');
+
+const endTitle         = document.getElementById('end-title');
+const endMessage       = document.getElementById('end-message');
+const endScore         = document.getElementById('end-score');
+
+const skipBtn  = document.getElementById('skip-btn');
+const bgMusic  = document.getElementById('bg-music');
+
+// ===== START GAME =====
+// FIX 1: audio wrapped in try/catch so a missing file never blocks the button
+document.getElementById('start-btn').addEventListener('click', function() {
+  try {
+    bgMusic.volume = 0.25;
+    bgMusic.play().catch(function() { /* autoplay blocked or file missing — ignore */ });
+  } catch (e) { /* silence any audio errors */ }
+
+  titleScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  loadLevel(currentLevel);
+});
+
+// ===== SKIP SCENE BUTTON =====
+// FIX 2: skip button now has its event listener
+skipBtn.addEventListener('click', function() {
+  if (gameOver) return;
+  closePopup();
+  advanceLevel();
+});
+
+// ===== RESTART =====
+document.getElementById('restart-btn').addEventListener('click', function() {
+  currentLevel = 0;
+  cluesFound   = 0;
+  totalPoints  = 0;
+  popupOpen    = false;
+  gameOver     = false;
+  detX = 100;
+  detY = 200;
+  clueList.innerHTML = '<li class="empty-note">No clues yet...</li>';
+  endScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  loadLevel(0);
+
+  try {
+    bgMusic.currentTime = 0;
+    bgMusic.play().catch(function() {});
+  } catch (e) {}
+});
+
+// ===== LOAD LEVEL =====
+function loadLevel(levelIndex) {
+  const level = levels[levelIndex];
+
+  sceneContainer.style.backgroundImage    = level.bg;
+  sceneContainer.style.backgroundSize     = 'cover';
+  sceneContainer.style.backgroundPosition = 'center';
+  sceneTitle.textContent = level.name;
+
+  levelLabel.textContent = "📍 " + level.name;
+  cluesFound = 0;
+  updateHUD();
+
+  detX = 100;
+  detY = 200;
+  updateDetectivePosition();
+
+  // FIX 3: clue label element was built but never appended — fixed below
+  clueObjects.innerHTML = '';
+  level.clues.forEach(function(clue, index) {
+    const wrapper = document.createElement('div');
+    wrapper.classList.add('clue-object');
+    wrapper.style.left = clue.x + 'px';
+    wrapper.style.top  = clue.y + 'px';
+    wrapper.dataset.index     = index;
+    wrapper.dataset.collected = 'false';
+
+    const icon = document.createElement('div');
+    icon.textContent = clue.icon;
+    icon.classList.add('clue-icon');
+
+    const label = document.createElement('div');    // was created in original but never added
+    label.textContent = clue.title;
+    label.classList.add('clue-label');
+
+    wrapper.appendChild(icon);
+    wrapper.appendChild(label);                     // now properly appended
+    clueObjects.appendChild(wrapper);
+  });
+}
+
+// ===== UPDATE HUD =====
+function updateHUD() {
+  scoreLabel.textContent  = "🔍 Clues Found: " + cluesFound + " / 3";
+  pointsLabel.textContent = "⭐ Points: " + totalPoints;
+}
+
+// ===== MOVE DETECTIVE =====
+function updateDetectivePosition() {
+  detective.style.left = detX + 'px';
+  detective.style.top  = detY + 'px';
+  checkNearbyClues();
+}
+
+// ===== CHECK NEARBY CLUES =====
+function checkNearbyClues() {
+  const allClues = clueObjects.querySelectorAll('.clue-object');
+  allClues.forEach(function(obj) {
+    if (obj.dataset.collected === 'true') return;
+    const index    = parseInt(obj.dataset.index);
+    const clue     = levels[currentLevel].clues[index];
+    const dx       = detX - clue.x;
+    const dy       = detY - clue.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance < INTERACT_RANGE) {
+      obj.classList.add('nearby');
+    } else {
+      obj.classList.remove('nearby');
+    }
+  });
+}
+
+// ===== BOUNDARIES =====
+function getBoundaries() {
+  return {
+    maxX: sceneContainer.offsetWidth  - 40,
+    maxY: sceneContainer.offsetHeight - 40
+  };
+}
+
+// ===== KEYBOARD EVENTS =====
+document.addEventListener('keydown', function(event) {
+  if (gameOver) return;
+  const bounds = getBoundaries();
+
+  if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    detY = Math.max(0, detY - SPEED);
+    updateDetectivePosition();
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    detY = Math.min(bounds.maxY, detY + SPEED);
+    updateDetectivePosition();
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    detX = Math.max(0, detX - SPEED);
+    updateDetectivePosition();
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    detX = Math.min(bounds.maxX, detX + SPEED);
+    updateDetectivePosition();
+  } else if (event.key === 'e' || event.key === 'E') {
+    if (!popupOpen) inspectClue();
+  } else if (event.key === 'Escape') {
+    closePopup();
+  } else if (event.key === '1' || event.key === '2' || event.key === '3') {
+    if (!accusationScreen.classList.contains('hidden')) {
+      makeAccusation(parseInt(event.key) - 1);
+    }
+  }
+});
+
+document.addEventListener('keyup', function(event) {
+  if (gameOver) return;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) {
+    detective.style.filter = 'drop-shadow(0 0 10px #ffffff88)';
+    setTimeout(function() {
+      detective.style.filter = 'drop-shadow(0 0 6px #c9a0ff66)';
+    }, 150);
+  }
+});
+
+document.addEventListener('keypress', function(event) {
+  if (gameOver) return;
+  if (!accusationScreen.classList.contains('hidden')) return;
+  if (popupOpen) return;
+  sceneContainer.style.borderColor = '#c9a0ff';
+  setTimeout(function() {
+    sceneContainer.style.borderColor = '#4a2a6a';
+  }, 100);
+});
+
+// ===== INSPECT CLUE =====
+function inspectClue() {
+  const allClues = clueObjects.querySelectorAll('.clue-object');
+  allClues.forEach(function(obj) {
+    if (obj.dataset.collected === 'true') return;
+    const index    = parseInt(obj.dataset.index);
+    const clue     = levels[currentLevel].clues[index];
+    const dx       = detX - clue.x;
+    const dy       = detY - clue.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance < INTERACT_RANGE) {
+      obj.dataset.collected = 'true';
+      obj.classList.remove('nearby');
+      obj.classList.add('collected');
+
+      popupTitle.textContent = "🔎 " + clue.title;
+      popupText.textContent  = clue.text;
+      cluePopup.classList.remove('hidden');
+      popupOpen = true;
+
+      addToNotebook(clue.title);
+      totalPoints += 100;
+      cluesFound  += 1;
+      updateHUD();
+
+      if (cluesFound === 3) {
+        setTimeout(function() { advanceLevel(); }, 800);
+      }
+    }
+  });
+}
+
+// ===== ADD TO NOTEBOOK =====
+function addToNotebook(title) {
+  const empty = clueList.querySelector('.empty-note');
+  if (empty) empty.remove();
+  const li = document.createElement('li');
+  li.textContent = "✔ " + title;
+  li.classList.add('clue-entry-new');
+  clueList.appendChild(li);
+}
+
+// ===== CLOSE POPUP =====
+function closePopup() {
+  if (!popupOpen) return;
+  cluePopup.classList.add('hidden');
+  popupOpen = false;
+}
+
+// ===== ADVANCE LEVEL =====
+function advanceLevel() {
+  currentLevel += 1;
+  if (currentLevel < levels.length) {
+    loadLevel(currentLevel);
+  } else {
+    gameScreen.classList.add('hidden');
+    accusationScreen.classList.remove('hidden');
+  }
+}
+
+// ===== MAKE ACCUSATION =====
+function makeAccusation(suspectIndex) {
+  if (gameOver) return;
+  gameOver = true;
+  const cards = document.querySelectorAll('.accuse-card');
+  cards[suspectIndex].classList.add('selected');
+  setTimeout(function() {
+    accusationScreen.classList.add('hidden');
+    showEndScreen(suspectIndex);
+  }, 700);
+}
+
+// ===== END SCREEN =====
+// FIX 4: removed the stray misplaced { brace that broke this whole function
+const suspectNames = ["Victor Hudson", "Mrs. Doyle", "Dr. Willy"];
+
+function showEndScreen(suspectIndex) {
+  try {
+    bgMusic.pause();
+  } catch (e) {}
+
+  endScreen.classList.remove('hidden');
+
+  if (suspectIndex === CORRECT_KILLER) {
+    endTitle.textContent   = "🎉 Case Closed!";
+    endTitle.style.color   = "#4cff72";
+    endMessage.textContent =
+      "Brilliant work, Holmes! Dr. Willy poisoned the victim using a disguised prescription. " +
+      "The vial, the pill bottle, and the photo sealed his fate. Justice is served at Hudson Manor.";
+  } else {
+    endTitle.textContent   = "❌ Wrong Suspect!";
+    endTitle.style.color   = "#ff4444";
+    endMessage.textContent =
+      "You accused " + suspectNames[suspectIndex] + " but the real killer was Dr. Willy. " +
+      "The bitter almond vial and forged prescriptions pointed straight to him. Better luck next time, Detective Holmes.";
+  }
+  endScore.textContent = "Final Score: " + totalPoints + " points";
+}
+  </script>
+</body>
+</html>
